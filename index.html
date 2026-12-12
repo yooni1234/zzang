@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>매입 · 결제 관리</title>
+<meta name="theme-color" content="#EEF3FB">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#EEF3FB;--card:#fff;--ink:#222840;--mute:#7C86A2;--line:#DDE5F3;--blue:#4F8FD8;--rose:#D2647B;--vio:#8A74D9;--amb:#C58A1E;--bn:#E5EFFB;--bnt:#3F6FA6;--am:#FFF3D6;--am2:#F2D898;--amt:#A66A12;--gb:#E3F6EC;--gt:#3A9E73;--gl:#CDEBDC;--sh:0 4px 14px rgba(110,135,190,.14);--chip:#F1F4FA}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1C2030;--card:#272C42;--ink:#EEF1FA;--mute:#9AA3C0;--line:#353B58;--blue:#7FB3F0;--rose:#F08FA3;--vio:#B6A4F5;--amb:#E5B35A;--bn:#2A3A55;--bnt:#A9CBF5;--am:#3E3622;--am2:#5B4D2A;--amt:#F0CD85;--gb:#22392F;--gt:#7FD6AA;--gl:#2E4D3F;--sh:none;--chip:#323852}}
+:root[data-theme="dark"]{--bg:#1C2030;--card:#272C42;--ink:#EEF1FA;--mute:#9AA3C0;--line:#353B58;--blue:#7FB3F0;--rose:#F08FA3;--vio:#B6A4F5;--amb:#E5B35A;--bn:#2A3A55;--bnt:#A9CBF5;--am:#3E3622;--am2:#5B4D2A;--amt:#F0CD85;--gb:#22392F;--gt:#7FD6AA;--gl:#2E4D3F;--sh:none;--chip:#323852}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Poor Story',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 44px}
+p,h1,h2,h3{margin:0}
+button,input{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 14px}
+h1{font-size:22px}
+.badge{background:var(--gb);color:var(--gt);border:1px solid var(--gl);border-radius:99px;padding:6px 14px;font-size:12px;white-space:nowrap}
+.nav{display:grid;grid-template-columns:58px 1fr 58px;gap:8px;align-items:center;margin-bottom:14px}
+.nav button{height:54px;border-radius:18px;background:var(--card);box-shadow:var(--sh);font-size:22px;color:var(--mute)}
+#mo{text-align:center;font-size:24px;font-weight:700}
+.stat,.ct,.it{background:var(--card);border-radius:22px;box-shadow:var(--sh)}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:24px 22px;margin-bottom:12px}
+.stat span{color:var(--mute);font-size:14px}.stat b{font-size:23px}
+.blue{color:var(--blue)}.rose{color:var(--rose)}.vio{color:var(--vio)}.amb{color:var(--amb)}
+.carry{background:var(--bn);color:var(--bnt);border-radius:18px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 14px}
+.carry b{font-size:15px}.carry small{font-size:11px;color:var(--mute);text-align:right}
+.pair,.cta,.sub{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ct{padding:14px 16px}
+.ct .top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.ct span.l{color:var(--mute);font-size:14px;line-height:1.25}
+.pill{background:var(--bn);color:var(--bnt);border-radius:99px;padding:7px 12px;font-size:13px;white-space:nowrap}.pill i{font-style:normal;color:var(--amb)}
+.ct .u{color:var(--blue);font-size:13px;margin:4px 0 10px}.ct b{font-size:22px}
+.ref{background:var(--am);border:1px solid var(--am2);border-radius:20px;padding:16px 18px;margin:14px 0;color:var(--amt)}
+.ref h3{font-size:15px;line-height:1.55}.ref p{font-size:13px;margin-top:4px}.ref p.s{font-size:12px;color:var(--mute)}
+.cta button{height:64px;border-radius:20px;color:#fff;font-size:17px;font-weight:700}
+.cta .a{background:#3A84D8}.cta .b{background:#D9506A}
+.sub{margin:12px 0 26px}
+.ol{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;font-size:14px}
+.tr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.tr h2{font-size:19px}
+.tr .ol{padding:8px 14px;font-size:13px}
+.it{padding:14px 18px;margin-bottom:12px}
+.it .r1{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.it .t{font-size:15px;line-height:1.35}.it .t small{display:block;color:var(--mute);font-size:12px}
+.it .m{font-size:17px;white-space:nowrap}
+.it .r2{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.it .r2 button{background:var(--chip);color:var(--mute);border-radius:12px;padding:5px 14px;font-size:13px}
+.empty{text-align:center;color:var(--mute);padding:22px 0}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.foot .ol{padding:11px 16px}
+#ov{position:fixed;inset:0;background:rgba(30,36,60,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.md{background:var(--card);border-radius:24px;padding:20px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.md h3{font-size:18px;margin-bottom:12px}
+.md label{display:block;color:var(--mute);font-size:13px;margin:10px 0 4px}
+.md input,.md textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--ink);font:inherit}
+.md textarea{height:150px;font-size:10px}
+.md .pv{margin-top:10px;font-size:15px}
+.mb{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.mb button{border-radius:14px;padding:10px 20px;background:#3A84D8;color:#fff;font-size:14px}.mb .ghost{background:var(--chip);color:var(--ink)}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="wrap">
+<header><h1>매입 · 결제 관리</h1><span class="badge">브라우저 자동저장</span></header>
+<div class="nav"><button id="pv" aria-label="이전 달">‹</button><div id="mo"></div><button id="nx" aria-label="다음 달">›</button></div>
+<div class="stat"><span>총 매입금액</span><b class="blue" id="tin"></b></div>
+<div class="stat"><span>총 결제금액</span><b class="rose" id="tpay"></b></div>
+<div class="stat"><span>현재 잔액</span><b id="tbal"></b></div>
+<div class="carry"><b id="car"></b><small id="cars"></small></div>
+<div class="pair">
+ <div class="ct"><div class="top"><span class="l">콘티 사용료</span><button class="pill" onclick="openAdd('콘티 사용료')"><i>+</i> 입력</button></div><p class="u">₩200 / 개</p><b id="tuse"></b></div>
+ <div class="ct"><div class="top"><span class="l">콘티 보관료</span><button class="pill" onclick="openAdd('콘티 보관료')"><i>+</i> 입력</button></div><p class="u">₩4,500 / 개</p><b id="tkeep"></b></div>
+</div>
+<div class="ref"><h3 id="rh"></h3><p id="rp"></p><p class="s">참고 표시 전용이며 매입·결제·잔액 계산에 포함되지 않습니다.</p></div>
+<div class="cta"><button class="a" onclick="openAdd('일반 매입')">+ 매입 등록</button><button class="b" onclick="openAdd('상품대 결제')">− 상품대 결제</button></div>
+<div class="sub"><button class="ol" onclick="openAdd('콘티 보관료')">콘티 보관료 입력</button><button class="ol" onclick="openAdd('콘티 사용료')">콘티 사용료 입력</button></div>
+<div class="tr"><h2>거래 내역</h2><button class="ol" onclick="exportCsv()">CSV 내보내기</button></div>
+<div id="list"></div>
+<div class="foot"><button class="ol" onclick="backup()">전체 백업</button><button class="ol" onclick="$('rf').click()">백업 복원</button><button class="ol" onclick="openCarry()">이월액 직접 설정</button></div>
+<input type="file" id="rf" accept=".json,application/json" hidden>
+</div>
+<div id="ov" hidden></div>
+<script>
+const D={"transactions":[],"carry":{}};
+const UNIT={'콘티 사용료':200,'콘티 보관료':4500};
+const KEY='mpm-app-v2';let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.transactions))S={transactions:D.transactions.slice(),carry:Object.assign({},D.carry)};
+S.carry=S.carry||{};
+const pad=n=>String(n).padStart(2,'0'),now=new Date();
+const TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()),CUR=TODAY.slice(0,7);
+const $=id=>document.getElementById(id),won=n=>n.toLocaleString('ko-KR')+'원',r10=x=>Math.round(x/10)*10;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nx=(k,d)=>{let[y,m]=k.split('-').map(Number);m+=d;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+pad(m)};
+let V=CUR;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function sum(m){const r={gen:0,pay:0,use:0,keep:0,ref:0};
+ S.transactions.forEach(x=>{if(x.date.slice(0,7)!==m)return;const c=x.category,v=x.amount;
+  if(c==='일반 매입')r.gen+=v;else if(c==='상품대 결제')r.pay+=v;else if(c==='콘티 사용료')r.use+=v;else if(c==='콘티 보관료')r.keep+=v;else if(c==='경매 환급금')r.ref+=v});return r}
+function info(k){const ds=S.transactions.map(x=>x.date.slice(0,7)).sort(),f=ds.length&&ds[0]<k?ds[0]:k;let m=f,carry=0,r;
+ for(;;){if(S.carry[m]!==undefined)carry=S.carry[m];r=sum(m);r.carry=carry;r.in=r.gen+r.use+r.keep;r.end=carry+r.in-r.pay;if(m===k)return r;carry=r.end;m=nx(m,1)}}
+const dd=d=>pad(+d.slice(5,7))+'월 '+d.slice(8,10)+'일';
+const colr={'일반 매입':'blue','상품대 결제':'rose','경매 환급금':'amb'};
+function render(){
+ const r=info(V),pg=sum(nx(V,-1)).gen,exp=r10(pg*1.1/100);
+ $('mo').textContent=V.slice(0,4)+'년 '+(+V.slice(5))+'월';
+ $('tin').textContent=won(r.in);$('tpay').textContent=won(r.pay);$('tbal').textContent=won(r.end);
+ $('car').textContent='전월 이월금액 '+won(r.carry);$('cars').textContent=S.carry[V]!==undefined?'직접 설정한 이월액':'전월 잔액 자동 이월';
+ $('tuse').textContent=won(r.use);$('tkeep').textContent=won(r.keep);
+ $('rh').textContent='경매환급금(예상 · 익월 10일경 / 잔액 계산 제외) '+won(exp);
+ $('rp').textContent='전월 일반 매입 '+won(pg)+' × 1.1%';
+ const L=S.transactions.filter(x=>x.date.slice(0,7)===V).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ $('list').innerHTML=L.length?L.map(x=>`<div class="it"><div class="r1"><div class="t">${dd(x.date)} · ${x.category}${x.memo?`<small>${esc(x.memo)}</small>`:''}</div><div class="m ${colr[x.category]||'vio'}">${won(x.amount)}</div></div><div class="r2"><button onclick="openEdit(${x.id})">수정</button><button onclick="openDel(${x.id})">삭제</button></div></div>`).join(''):'<p class="empty">이 달의 거래 내역이 없어요.</p>';
+}
+function close(){$('ov').hidden=true;$('ov').innerHTML=''}
+function modal(title,body,okText,ok){const o=$('ov');
+ o.innerHTML=`<div class="md" role="dialog" aria-modal="true"><h3>${title}</h3>${body}<div class="mb"><button class="ghost" id="mc">${ok?'취소':'닫기'}</button>${ok?`<button id="mk">${okText||'확인'}</button>`:''}</div></div>`;o.hidden=false;
+ $('mc').onclick=close;if(ok)$('mk').onclick=()=>{if(ok()!==false)close()}}
+const fld=(id,l,t,v,extra)=>`<label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${extra||''}>`;
+const defDate=()=>V===CUR?TODAY:V+'-01';
+function openAdd(cat){const u=UNIT[cat],cnt=!!u;
+ modal(cat+(cnt?' 입력':cat==='일반 매입'?' 등록':''),fld('fd','날짜','date',defDate())+(cnt?fld('fa','개수 (개당 ₩'+u.toLocaleString('ko-KR')+')','number','','inputmode="numeric" placeholder="예: 10"')+'<p class="pv" id="pv2"></p>':fld('fa','금액(원)','number','','inputmode="numeric" placeholder="0"'))+fld('fm','메모','text',''),'저장',()=>{
+  const d=$('fd').value,n=parseFloat($('fa').value);if(!d||isNaN(n))return false;
+  S.transactions.push({id:Math.max(0,...S.transactions.map(x=>x.id))+1,date:d,category:cat,amount:cnt?Math.round(n*u):Math.round(n),memo:$('fm').value});
+  V=d.slice(0,7);save();render()});
+ if(cnt)$('fa').oninput=()=>{const n=parseFloat($('fa').value);$('pv2').textContent=isNaN(n)?'':'금액 '+won(Math.round(n*u))}}
+function openEdit(id){const x=S.transactions.find(t=>t.id===id);if(!x)return;
+ modal(x.category+' 수정',fld('fd','날짜','date',x.date)+fld('fa','금액(원)','number',x.amount,'inputmode="numeric"')+fld('fm','메모','text',x.memo||''),'저장',()=>{
+  const d=$('fd').value,n=parseFloat($('fa').value);if(!d||isNaN(n))return false;
+  x.date=d;x.amount=Math.round(n);x.memo=$('fm').value;V=d.slice(0,7);save();render()})}
+function openDel(id){const x=S.transactions.find(t=>t.id===id);if(!x)return;
+ modal('삭제할까요?',`<p>${dd(x.date)} · ${x.category} ${won(x.amount)}</p>`,'삭제',()=>{S.transactions=S.transactions.filter(t=>t.id!==id);save();render()})}
+function openCarry(){const r=info(V);
+ modal((+V.slice(5))+'월 이월액 설정',fld('fa','전월 이월금액(원)','number',r.carry,'inputmode="numeric"')+'<p class="mute" style="color:var(--mute);margin-top:10px;font-size:12px">비워두고 저장하면 전월 잔액을 자동으로 이월해요.</p>','저장',()=>{
+  const v=$('fa').value.trim();if(v==='')delete S.carry[V];else{const n=parseFloat(v);if(isNaN(n))return false;S.carry[V]=Math.round(n)}save();render()})}
+async function saveFile(name,text,type){let d=null;try{d=window.claude&&await claude.use('downloads')}catch(e){}
+ if(d){try{await d.save({filename:name,data:new Blob([text],{type})})}catch(e){if(e&&e.code!=='declined')modal('저장하지 못했어요','<p>잠시 후 다시 시도해 주세요.</p>')}}
+ else{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}
+const stamp=()=>TODAY;
+function backup(){saveFile('매입결제관리_백업_'+stamp()+'.json',JSON.stringify({transactions:S.transactions,carry:S.carry},null,2),'application/json')}
+function exportCsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+ const rows=S.transactions.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(x=>[x.date,x.category,x.amount,q(x.memo||'')].join(','));
+ saveFile('매입결제관리_'+stamp()+'.csv','\ufeff날짜,구분,금액,메모\n'+rows.join('\n'),'text/csv')}
+$('rf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();
+ rd.onload=()=>{let j;try{j=JSON.parse(rd.result);if(!Array.isArray(j.transactions))throw 0}catch(x){modal('복원할 수 없어요','<p>백업 파일 형식을 읽지 못했어요.</p>');return}
+  modal('백업을 복원할까요?',`<p>${j.transactions.length}건의 거래로 교체돼요. 지금 데이터는 사라져요.</p>`,'복원',()=>{S={transactions:j.transactions,carry:j.carry||{}};save();render()})};rd.readAsText(f)};
+$('pv').onclick=()=>{V=nx(V,-1);render()};$('nx').onclick=()=>{V=nx(V,1);render()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
