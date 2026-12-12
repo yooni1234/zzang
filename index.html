@@ -129,7 +129,7 @@ function modal(title,body,okText,ok){const o=$('ov');
 const fld=(id,l,t,v,extra)=>`<label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${extra||''}>`;
 const defDate=()=>V===CUR?TODAY:V+'-01';
 function openAdd(cat){const u=UNIT[cat],cnt=!!u;
- modal(cat+(cnt?' 입력':cat==='일반 매입'?' 등록':''),fld('fd','날짜','date',defDate())+(cnt?fld('fa','개수 (개당 ₩'+u.toLocaleString('ko-KR')+')','number','','inputmode="numeric" placeholder="예: 10"')+'<p class="pv" id="pv2"></p>':fld('fa','금액(원)','number','','inputmode="numeric" placeholder="0"'))+fld('fm','메모','text',''),'저장',()=>{
+ modal(cat+(cnt?' 입력':cat==='일반 매입'?' 등록':''),fld('fd','날짜','date',defDate())+(cnt?fld('fa','개수 (개당 ₩'+u.toLocaleString('ko-KR')+')','number','','inputmode="numeric" placeholder="예: 10"')+'<p class="pv" id="pv2"></p>':fld('fa','금액(원)','number',(cat==='상품대 결제'&&info(V).end>0?info(V).end:''),'inputmode="numeric" placeholder="0"'))+fld('fm','메모','text',''),'저장',()=>{
   const d=$('fd').value,n=parseFloat($('fa').value);if(!d||isNaN(n))return false;
   S.transactions.push({id:Math.max(0,...S.transactions.map(x=>x.id))+1,date:d,category:cat,amount:cnt?Math.round(n*u):Math.round(n),memo:$('fm').value});
   V=d.slice(0,7);save();render()});
