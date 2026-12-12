@@ -66,6 +66,7 @@ h1{font-size:22px}
 .md .pv{margin-top:10px;font-size:15px}
 .mb{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 .mb button{border-radius:14px;padding:10px 20px;background:#3A84D8;color:#fff;font-size:14px}.mb .ghost{background:var(--chip);color:var(--ink)}
+.ref{cursor:pointer}.yr{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:12px 18px;margin:0 0 14px}.yt{color:var(--mute);font-size:13px;margin-bottom:4px}.yr>div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}.yr span{color:var(--mute);font-size:15px}.yr b{font-size:18px}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap" rel="stylesheet">
 </head>
@@ -81,7 +82,8 @@ h1{font-size:22px}
  <div class="ct"><div class="top"><span class="l">콘티 사용료</span><button class="pill" onclick="openAdd('콘티 사용료')"><i>+</i> 입력</button></div><p class="u">₩200 / 개</p><b id="tuse"></b></div>
  <div class="ct"><div class="top"><span class="l">콘티 보관료</span><button class="pill" onclick="openAdd('콘티 보관료')"><i>+</i> 입력</button></div><p class="u">₩4,500 / 개</p><b id="tkeep"></b></div>
 </div>
-<div class="ref"><h3 id="rh"></h3><p id="rp"></p><p class="s">참고 표시 전용이며 매입·결제·잔액 계산에 포함되지 않습니다.</p></div>
+<div class="ref" role="button" tabindex="0" onclick="openAdd('경매 환급금')" onkeydown="if(event.key==='Enter')openAdd('경매 환급금')"><h3 id="rh"></h3><p id="rp"></p><p class="s">참고 표시 전용이며 매입·결제·잔액 계산에 포함되지 않습니다. 눌러서 내역에 입력할 수 있어요.</p></div>
+<div class="yr"><p class="yt" id="yt"></p><div><span>매입 합계</span><b class="blue" id="yin"></b></div><div><span>경매환급금 합계</span><b class="amb" id="yref"></b></div><div><span>결제 합계</span><b class="rose" id="ypay"></b></div></div>
 <div class="cta"><button class="a" onclick="openAdd('일반 매입')">+ 매입 등록</button><button class="b" onclick="openAdd('상품대 결제')">− 상품대 결제</button></div>
 <div class="sub"><button class="ol" onclick="openAdd('콘티 보관료')">콘티 보관료 입력</button><button class="ol" onclick="openAdd('콘티 사용료')">콘티 사용료 입력</button></div>
 <div class="tr"><h2>거래 내역</h2><button class="ol" onclick="exportCsv()">CSV 내보내기</button></div>
@@ -109,6 +111,7 @@ function sum(m){const r={gen:0,pay:0,use:0,keep:0,ref:0};
   if(c==='일반 매입')r.gen+=v;else if(c==='상품대 결제')r.pay+=v;else if(c==='콘티 사용료')r.use+=v;else if(c==='콘티 보관료')r.keep+=v;else if(c==='경매 환급금')r.ref+=v});return r}
 function info(k){const ds=S.transactions.map(x=>x.date.slice(0,7)).sort(),f=ds.length&&ds[0]<k?ds[0]:k;let m=f,carry=0,r;
  for(;;){if(S.carry[m]!==undefined)carry=S.carry[m];r=sum(m);r.carry=carry;r.in=r.gen+r.use+r.keep;r.end=carry+r.in-r.pay;if(m===k)return r;carry=r.end;m=nx(m,1)}}
+const expRef=k=>r10(sum(nx(k,-1)).gen*1.1/100);
 const dd=d=>pad(+d.slice(5,7))+'월 '+d.slice(8,10)+'일';
 const colr={'일반 매입':'blue','상품대 결제':'rose','경매 환급금':'amb'};
 function render(){
@@ -117,6 +120,8 @@ function render(){
  $('tin').textContent=won(r.in);$('tpay').textContent=won(r.pay);$('tbal').textContent=won(r.end);
  $('car').textContent='전월 이월금액 '+won(r.carry);$('cars').textContent=S.carry[V]!==undefined?'직접 설정한 이월액':'전월 잔액 자동 이월';
  $('tuse').textContent=won(r.use);$('tkeep').textContent=won(r.keep);
+ const Y=V.slice(0,4),ys={in:0,ref:0,pay:0};S.transactions.forEach(x=>{if(x.date.slice(0,4)!==Y)return;const c=x.category;if(c==='상품대 결제')ys.pay+=x.amount;else if(c==='경매 환급금')ys.ref+=x.amount;else ys.in+=x.amount});
+ $('yt').textContent=Y+'년 합계';$('yin').textContent=won(ys.in);$('yref').textContent=won(ys.ref);$('ypay').textContent=won(ys.pay);
  $('rh').textContent='경매환급금(예상 · 익월 10일경 / 잔액 계산 제외) '+won(exp);
  $('rp').textContent='전월 일반 매입 '+won(pg)+' × 1.1%';
  const L=S.transactions.filter(x=>x.date.slice(0,7)===V).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -129,7 +134,7 @@ function modal(title,body,okText,ok){const o=$('ov');
 const fld=(id,l,t,v,extra)=>`<label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${extra||''}>`;
 const defDate=()=>V===CUR?TODAY:V+'-01';
 function openAdd(cat){const u=UNIT[cat],cnt=!!u;
- modal(cat+(cnt?' 입력':cat==='일반 매입'?' 등록':''),fld('fd','날짜','date',defDate())+(cnt?fld('fa','개수 (개당 ₩'+u.toLocaleString('ko-KR')+')','number','','inputmode="numeric" placeholder="예: 10"')+'<p class="pv" id="pv2"></p>':fld('fa','금액(원)','number',(cat==='상품대 결제'&&info(V).end>0?info(V).end:''),'inputmode="numeric" placeholder="0"'))+fld('fm','메모','text',''),'저장',()=>{
+ modal(cat+(cnt?' 입력':cat==='일반 매입'?' 등록':''),fld('fd','날짜','date',defDate())+(cnt?fld('fa','개수 (개당 ₩'+u.toLocaleString('ko-KR')+')','number','','inputmode="numeric" placeholder="예: 10"')+'<p class="pv" id="pv2"></p>':fld('fa','금액(원)','number',(cat==='상품대 결제'&&info(V).end>0?info(V).end:cat==='경매 환급금'&&expRef(V)>0?expRef(V):''),'inputmode="numeric" placeholder="0"'))+fld('fm','메모','text',''),'저장',()=>{
   const d=$('fd').value,n=parseFloat($('fa').value);if(!d||isNaN(n))return false;
   S.transactions.push({id:Math.max(0,...S.transactions.map(x=>x.id))+1,date:d,category:cat,amount:cnt?Math.round(n*u):Math.round(n),memo:$('fm').value});
   V=d.slice(0,7);save();render()});
