@@ -153,11 +153,13 @@ function openDel(id){const x=S.transactions.find(t=>t.id===id);if(!x)return;
 function openCarry(){const r=info(V);
  modal((+V.slice(5))+'월 이월액 설정',fld('fa','전월 이월금액(원)','amt',r.carry,'inputmode="numeric"')+'<p class="mute" style="color:var(--mute);margin-top:10px;font-size:12px">비워두고 저장하면 전월 잔액을 자동으로 이월해요.</p>','저장',()=>{
   const v=$('fa').value.replace(/,/g,'').trim();if(v==='')delete S.carry[V];else{const n=parseFloat(v);if(isNaN(n))return false;S.carry[V]=Math.round(n)}save();render()})}
-async function saveFile(name,text,type){let d=null;try{d=window.claude&&await claude.use('downloads')}catch(e){}
+async function saveFile(name,text,type){
+ if(window.showSaveFilePicker&&!window.claude){try{const h=await showSaveFilePicker({id:'mpm-backup',suggestedName:name,types:[{description:'백업 파일',accept:{[type]:['.'+name.split('.').pop()]}}]});const w=await h.createWritable();await w.write(text);await w.close();return}catch(e){if(e&&e.name==='AbortError')return}}
+ let d=null;try{d=window.claude&&await claude.use('downloads')}catch(e){}
  if(d){try{await d.save({filename:name,data:new Blob([text],{type})})}catch(e){if(e&&e.code!=='declined')modal('저장하지 못했어요','<p>잠시 후 다시 시도해 주세요.</p>')}}
  else{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}
-const stamp=()=>TODAY;
-function backup(){saveFile('매입결제관리_백업_'+stamp()+'.json',JSON.stringify({transactions:S.transactions,carry:S.carry},null,2),'application/json')}
+const stamp=()=>{const t=new Date();return TODAY+'_'+pad(t.getHours())+pad(t.getMinutes())};
+function backup(){saveFile('매입매출관리_백업_'+stamp()+'.json',JSON.stringify({transactions:S.transactions,carry:S.carry},null,2),'application/json')}
 function exportCsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const rows=S.transactions.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(x=>[x.date,x.category,x.amount,q(x.memo||'')].join(','));
  saveFile('매입결제관리_'+stamp()+'.csv','\ufeff날짜,구분,금액,메모\n'+rows.join('\n'),'text/csv')}
