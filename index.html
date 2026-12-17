@@ -91,7 +91,8 @@ h1{font-size:22px}
 <div class="sub"><button class="ol" onclick="openAdd('콘티 보관료')">콘티 보관료 입력</button><button class="ol" onclick="openAdd('콘티 사용료')">콘티 사용료 입력</button></div>
 <div class="tr"><h2>거래 내역</h2><button class="ol" onclick="exportCsv()">CSV 내보내기</button></div>
 <div id="list"></div>
-<div class="foot"><button class="ol" onclick="backup()">전체 백업</button><button class="ol" onclick="$('rf').click()">백업 복원</button><button class="ol" onclick="openCarry()">이월액 직접 설정</button></div>
+<div class="foot"><button class="ol" onclick="backup()">전체 백업</button><button class="ol" onclick="$('rf').click()">백업 복원</button><button class="ol" onclick="openCarry()">이월액 직접 설정</button><button class="ol" id="cbf" onclick="changeBackupFolder()">백업 폴더 변경</button></div>
+<p id="bkInfo" style="color:var(--mute);font-size:12px;margin:8px 2px 0"></p>
 <input type="file" id="rf" accept=".json,application/json" hidden>
 </div>
 <div id="ov" hidden></div>
@@ -159,7 +160,17 @@ async function saveFile(name,text,type){
  if(d){try{await d.save({filename:name,data:new Blob([text],{type})})}catch(e){if(e&&e.code!=='declined')modal('저장하지 못했어요','<p>잠시 후 다시 시도해 주세요.</p>')}}
  else{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}
 const stamp=()=>{const t=new Date();return TODAY+'_'+pad(t.getHours())+pad(t.getMinutes())};
-function backup(){saveFile('매입매출관리_백업_'+stamp()+'.json',JSON.stringify({transactions:S.transactions,carry:S.carry},null,2),'application/json')}
+const BKEY='backup-folder',safe=s=>String(s).replace(/[<>&"]/g,'');
+function kvDb(){return new Promise((res,rej)=>{const r=indexedDB.open('mpm-kv',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvGet(k){const db=await kvDb();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function kvSet(k,v){const db=await kvDb();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+function canPick(){try{return typeof window.showDirectoryPicker==='function'&&window.top===window.self&&!window.claude}catch(e){return false}}
+async function pickFolder(){const h=await window.showDirectoryPicker({id:'mpm-backup-dir',mode:'readwrite',startIn:'downloads'});await kvSet(BKEY,h);return h}
+async function savedFolder(ask){let h=null;try{h=await kvGet(BKEY)}catch(e){}if(!h)return null;try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});return p==='granted'?h:null}catch(e){return null}}
+async function showFolder(){const el=$('bkInfo'),b=$('cbf');if(!canPick()){el.textContent='이 화면에서는 폴더를 지정할 수 없어요. 백업 파일은 기기의 다운로드 폴더에 저장돼요. PC의 크롬·엣지에서 열면 폴더 지정이 가능해요.';b.style.display='none';return}b.style.display='';let h=null;try{h=await kvGet(BKEY)}catch(e){}el.textContent=h?'백업 폴더: '+h.name+' (다음부터 폴더 선택 없이 자동 저장)':'백업 폴더: 아직 지정 안 됨 · 첫 백업 때 폴더를 한 번 선택해요.'}
+async function backup(){const name='백업_매입결제_'+TODAY.slice(2)+'.json',text=JSON.stringify({transactions:S.transactions,carry:S.carry},null,2);if(canPick()){try{let h=await savedFolder(true);if(!h)h=await pickFolder();const f=await h.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(text);await w.close();showFolder();return modal('백업했어요','<p>"'+safe(h.name)+'" 폴더에 저장했어요.<br>'+name+'</p>')}catch(e){if(e&&e.name==='AbortError')return}}
+ await saveFile(name,text,'application/json')}
+async function changeBackupFolder(){if(!canPick())return modal('폴더를 지정할 수 없어요','<p>이 화면에서는 폴더를 지정할 수 없어요.</p>');try{const h=await pickFolder();showFolder();modal('폴더를 바꿨어요','<p>백업 폴더: '+safe(h.name)+'</p>')}catch(e){if(!(e&&e.name==='AbortError'))modal('폴더를 바꾸지 못했어요','<p>잠시 후 다시 시도해 주세요.</p>')}}
 function exportCsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const rows=S.transactions.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(x=>[x.date,x.category,x.amount,q(x.memo||'')].join(','));
  saveFile('매입결제관리_'+stamp()+'.csv','\ufeff날짜,구분,금액,메모\n'+rows.join('\n'),'text/csv')}
@@ -168,7 +179,7 @@ $('rf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;co
   modal('백업을 복원할까요?',`<p>${j.transactions.length}건의 거래로 교체돼요. 지금 데이터는 사라져요.</p>`,'복원',()=>{S={transactions:j.transactions,carry:j.carry||{}};save();render()})};rd.readAsText(f)};
 $('pv').onclick=()=>{V=nx(V,-1);render()};$('nx').onclick=()=>{V=nx(V,1);render()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();
+render();showFolder();
 </script>
 </body>
 </html>
