@@ -67,7 +67,7 @@ h1{font-size:22px}
 .mb{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 .mb button{border-radius:14px;padding:10px 20px;background:#3A84D8;color:#fff;font-size:14px}.mb .ghost{background:var(--chip);color:var(--ink)}
 .ref{cursor:pointer}.yr{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:8px 18px;margin:0 0 10px}.yt{color:var(--mute);font-size:13px;margin-bottom:4px}.yr>div{display:flex;justify-content:space-between;align-items:baseline;padding:1px 0}.yr span{color:var(--mute);font-size:15px}.yr b{font-size:18px}
-.md input[type=date],.md input[type=number],.md #fa{font-size:20px;padding:11px 14px}
+.md input[type=date],.md input[type=number],.md #fa,.md #fu{font-size:20px;padding:11px 14px}.ct .u{cursor:pointer}
 .it .m.blue{color:#3A78C4}.it .m.rose{color:#BE4D67}.it .m.amb{color:#AD7410}.it .m.vio{color:#7660C8}
 @media (prefers-color-scheme:dark){.it .m.blue{color:var(--blue)}.it .m.rose{color:var(--rose)}.it .m.amb{color:var(--amb)}.it .m.vio{color:var(--vio)}}
 </style>
@@ -82,8 +82,8 @@ h1{font-size:22px}
 <div class="stat"><span>현재 잔액</span><b id="tbal"></b></div>
 <div class="carry"><b id="car"></b><small id="cars"></small></div>
 <div class="pair">
- <div class="ct"><div class="top"><span class="l">콘티 사용료</span><button class="pill" onclick="openAdd('콘티 사용료')"><i>+</i> 입력</button></div><p class="u">₩200 / 개</p><b id="tuse"></b></div>
- <div class="ct"><div class="top"><span class="l">콘티 보관료</span><button class="pill" onclick="openAdd('콘티 보관료')"><i>+</i> 입력</button></div><p class="u">₩4,500 / 개</p><b id="tkeep"></b></div>
+ <div class="ct"><div class="top"><span class="l">콘티 사용료</span><button class="pill" onclick="openAdd('콘티 사용료')"><i>+</i> 입력</button></div><p class="u" id="u1" role="button" tabindex="0" onclick="openUnit('콘티 사용료')">₩100 / 개 ✎</p><b id="tuse"></b></div>
+ <div class="ct"><div class="top"><span class="l">콘티 보관료</span><button class="pill" onclick="openAdd('콘티 보관료')"><i>+</i> 입력</button></div><p class="u" id="u2" role="button" tabindex="0" onclick="openUnit('콘티 보관료')">₩4,500 / 개 ✎</p><b id="tkeep"></b></div>
 </div>
 <div class="ref" role="button" tabindex="0" onclick="openAdd('경매 환급금')" onkeydown="if(event.key==='Enter')openAdd('경매 환급금')"><h3 id="rh"></h3><p id="rp"></p><p class="s">참고 표시 전용이며 매입·결제·잔액 계산에 포함되지 않습니다. 눌러서 내역에 입력할 수 있어요.</p></div>
 <div class="yr"><p class="yt" id="yt"></p><div><span>매입 합계</span><b class="blue" id="yin"></b></div><div><span>경매환급금 합계</span><b class="amb" id="yref"></b></div><div><span>결제 합계</span><b class="rose" id="ypay"></b></div></div>
@@ -91,18 +91,17 @@ h1{font-size:22px}
 <div class="sub"><button class="ol" onclick="openAdd('콘티 보관료')">콘티 보관료 입력</button><button class="ol" onclick="openAdd('콘티 사용료')">콘티 사용료 입력</button></div>
 <div class="tr"><h2>거래 내역</h2><button class="ol" onclick="exportCsv()">CSV 내보내기</button></div>
 <div id="list"></div>
-<div class="foot"><button class="ol" onclick="backup()">전체 백업</button><button class="ol" onclick="$('rf').click()">백업 복원</button><button class="ol" onclick="openCarry()">이월액 직접 설정</button><button class="ol" id="cbf" onclick="changeBackupFolder()">백업 폴더 변경</button></div>
-<p id="bkInfo" style="color:var(--mute);font-size:12px;margin:8px 2px 0"></p>
+<div class="foot"><button class="ol" onclick="backup()">전체 백업</button><button class="ol" onclick="$('rf').click()">백업 복원</button><button class="ol" onclick="openCarry()">이월액 직접 설정</button></div>
 <input type="file" id="rf" accept=".json,application/json" hidden>
 </div>
 <div id="ov" hidden></div>
 <script>
 const D={"transactions":[],"carry":{}};
-const UNIT={'콘티 사용료':200,'콘티 보관료':4500};
+const UNIT0={'콘티 사용료':100,'콘티 보관료':4500};
 const KEY='mpm-app-v2';let S=null;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.transactions))S={transactions:D.transactions.slice(),carry:Object.assign({},D.carry)};
-S.carry=S.carry||{};
+S.carry=S.carry||{};S.unit=Object.assign({},UNIT0,S.unit||{});
 const pad=n=>String(n).padStart(2,'0'),now=new Date();
 const TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()),CUR=TODAY.slice(0,7);
 const $=id=>document.getElementById(id),won=n=>n.toLocaleString('ko-KR')+'원',r10=x=>Math.round(x/10)*10;
@@ -126,6 +125,7 @@ function render(){
  $('tin').textContent=won(r.in);$('tpay').textContent=won(r.pay);$('tbal').textContent=won(r.end);
  $('car').textContent='전월 이월금액 '+won(r.carry);$('cars').textContent=S.carry[V]!==undefined?'직접 설정한 이월액':'전월 잔액 자동 이월';
  $('tuse').textContent=won(r.use);$('tkeep').textContent=won(r.keep);
+ $('u1').textContent='₩'+S.unit['콘티 사용료'].toLocaleString('ko-KR')+' / 개 ✎';$('u2').textContent='₩'+S.unit['콘티 보관료'].toLocaleString('ko-KR')+' / 개 ✎';
  const Y=V.slice(0,4),ys={in:0,ref:0,pay:0};S.transactions.forEach(x=>{if(x.date.slice(0,4)!==Y)return;const c=x.category;if(c==='상품대 결제')ys.pay+=x.amount;else if(c==='경매 환급금')ys.ref+=x.amount;else ys.in+=x.amount});
  $('yt').textContent=Y+'년 합계';$('yin').textContent=won(ys.in);$('yref').textContent=won(ys.ref);$('ypay').textContent=won(ys.pay);
  $('rh').textContent='경매환급금(예상 · 익월 10일경 / 잔액 계산 제외) '+won(exp);
@@ -139,7 +139,7 @@ function modal(title,body,okText,ok){const o=$('ov');
  $('mc').onclick=close;if(ok)$('mk').onclick=()=>{if(ok()!==false)close()}}
 const fld=(id,l,t,v,extra)=>t==='amt'?`<label for="${id}">${l}</label><input id="${id}" type="text" inputmode="numeric" autocomplete="off" value="${v===''?'':Number(v).toLocaleString('ko-KR')}" oninput="fmtIn(this)" ${extra||''}>`:`<label for="${id}">${l}</label><input id="${id}" type="${t}" value="${esc(v)}" ${extra||''}>`;
 const defDate=()=>V===CUR?TODAY:V+'-01';
-function openAdd(cat){const u=UNIT[cat],cnt=!!u;
+function openAdd(cat){const u=S.unit[cat],cnt=!!UNIT0[cat];
  modal(cat+(cnt?' 입력':cat==='일반 매입'?' 등록':''),fld('fd','날짜','date',defDate())+(cnt?fld('fa','개수 (개당 ₩'+u.toLocaleString('ko-KR')+')','number','','inputmode="numeric" placeholder="예: 10"')+'<p class="pv" id="pv2"></p>':fld('fa','금액(원)','amt',(cat==='상품대 결제'&&info(V).end>0?info(V).end:cat==='경매 환급금'&&expRef(V)>0?expRef(V):''),'inputmode="numeric" placeholder="0"'))+fld('fm','메모','text',''),'저장',()=>{
   const d=$('fd').value,n=pv('fa');if(!d||isNaN(n))return false;
   S.transactions.push({id:Math.max(0,...S.transactions.map(x=>x.id))+1,date:d,category:cat,amount:cnt?Math.round(n*u):Math.round(n),memo:$('fm').value});
@@ -151,6 +151,7 @@ function openEdit(id){const x=S.transactions.find(t=>t.id===id);if(!x)return;
   x.date=d;x.amount=Math.round(n);x.memo=$('fm').value;V=d.slice(0,7);save();render()})}
 function openDel(id){const x=S.transactions.find(t=>t.id===id);if(!x)return;
  modal('삭제할까요?',`<p>${dd(x.date)} · ${x.category} ${won(x.amount)}</p>`,'삭제',()=>{S.transactions=S.transactions.filter(t=>t.id!==id);save();render()})}
+function openUnit(cat){modal(cat+' 단가 수정',fld('fu','개당 단가(원)','amt',S.unit[cat],'placeholder="0"')+'<p style="color:var(--mute);margin-top:10px;font-size:13px">이미 입력한 내역은 바뀌지 않고, 앞으로 입력하는 금액부터 적용돼요.</p>','저장',()=>{const n=pv('fu');if(isNaN(n)||n<0)return false;S.unit[cat]=Math.round(n);save();render()})}
 function openCarry(){const r=info(V);
  modal((+V.slice(5))+'월 이월액 설정',fld('fa','전월 이월금액(원)','amt',r.carry,'inputmode="numeric"')+'<p class="mute" style="color:var(--mute);margin-top:10px;font-size:12px">비워두고 저장하면 전월 잔액을 자동으로 이월해요.</p>','저장',()=>{
   const v=$('fa').value.replace(/,/g,'').trim();if(v==='')delete S.carry[V];else{const n=parseFloat(v);if(isNaN(n))return false;S.carry[V]=Math.round(n)}save();render()})}
@@ -160,26 +161,16 @@ async function saveFile(name,text,type){
  if(d){try{await d.save({filename:name,data:new Blob([text],{type})})}catch(e){if(e&&e.code!=='declined')modal('저장하지 못했어요','<p>잠시 후 다시 시도해 주세요.</p>')}}
  else{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}
 const stamp=()=>{const t=new Date();return TODAY+'_'+pad(t.getHours())+pad(t.getMinutes())};
-const BKEY='backup-folder',safe=s=>String(s).replace(/[<>&"]/g,'');
-function kvDb(){return new Promise((res,rej)=>{const r=indexedDB.open('mpm-kv',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function kvGet(k){const db=await kvDb();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
-async function kvSet(k,v){const db=await kvDb();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
-function canPick(){try{return typeof window.showDirectoryPicker==='function'&&window.top===window.self&&!window.claude}catch(e){return false}}
-async function pickFolder(){const h=await window.showDirectoryPicker({id:'mpm-backup-dir',mode:'readwrite',startIn:'downloads'});await kvSet(BKEY,h);return h}
-async function savedFolder(ask){let h=null;try{h=await kvGet(BKEY)}catch(e){}if(!h)return null;try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});return p==='granted'?h:null}catch(e){return null}}
-async function showFolder(){const el=$('bkInfo'),b=$('cbf');if(!canPick()){el.textContent='이 화면에서는 폴더를 지정할 수 없어요. 백업 파일은 기기의 다운로드 폴더에 저장돼요. PC의 크롬·엣지에서 열면 폴더 지정이 가능해요.';b.style.display='none';return}b.style.display='';let h=null;try{h=await kvGet(BKEY)}catch(e){}el.textContent=h?'백업 폴더: '+h.name+' (다음부터 폴더 선택 없이 자동 저장)':'백업 폴더: 아직 지정 안 됨 · 첫 백업 때 폴더를 한 번 선택해요.'}
-async function backup(){const name='백업_매입결제_'+TODAY.slice(2)+'.json',text=JSON.stringify({transactions:S.transactions,carry:S.carry},null,2);if(canPick()){try{let h=await savedFolder(true);if(!h)h=await pickFolder();const f=await h.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(text);await w.close();showFolder();return modal('백업했어요','<p>"'+safe(h.name)+'" 폴더에 저장했어요.<br>'+name+'</p>')}catch(e){if(e&&e.name==='AbortError')return}}
- await saveFile(name,text,'application/json')}
-async function changeBackupFolder(){if(!canPick())return modal('폴더를 지정할 수 없어요','<p>이 화면에서는 폴더를 지정할 수 없어요.</p>');try{const h=await pickFolder();showFolder();modal('폴더를 바꿨어요','<p>백업 폴더: '+safe(h.name)+'</p>')}catch(e){if(!(e&&e.name==='AbortError'))modal('폴더를 바꾸지 못했어요','<p>잠시 후 다시 시도해 주세요.</p>')}}
+function backup(){saveFile('매입매출관리_백업_'+stamp()+'.json',JSON.stringify({transactions:S.transactions,carry:S.carry,unit:S.unit},null,2),'application/json')}
 function exportCsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const rows=S.transactions.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(x=>[x.date,x.category,x.amount,q(x.memo||'')].join(','));
  saveFile('매입결제관리_'+stamp()+'.csv','\ufeff날짜,구분,금액,메모\n'+rows.join('\n'),'text/csv')}
 $('rf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();
  rd.onload=()=>{let j;try{j=JSON.parse(rd.result);if(!Array.isArray(j.transactions))throw 0}catch(x){modal('복원할 수 없어요','<p>백업 파일 형식을 읽지 못했어요.</p>');return}
-  modal('백업을 복원할까요?',`<p>${j.transactions.length}건의 거래로 교체돼요. 지금 데이터는 사라져요.</p>`,'복원',()=>{S={transactions:j.transactions,carry:j.carry||{}};save();render()})};rd.readAsText(f)};
+  modal('백업을 복원할까요?',`<p>${j.transactions.length}건의 거래로 교체돼요. 지금 데이터는 사라져요.</p>`,'복원',()=>{S={transactions:j.transactions,carry:j.carry||{},unit:Object.assign({},UNIT0,j.unit||S.unit)};save();render()})};rd.readAsText(f)};
 $('pv').onclick=()=>{V=nx(V,-1);render()};$('nx').onclick=()=>{V=nx(V,1);render()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();showFolder();
+render();
 </script>
 </body>
 </html>
