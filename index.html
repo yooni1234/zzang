@@ -160,7 +160,7 @@ async function saveFile(name,text,type){
  let d=null;try{d=window.claude&&await claude.use('downloads')}catch(e){}
  if(d){try{await d.save({filename:name,data:new Blob([text],{type})})}catch(e){if(e&&e.code!=='declined')modal('저장하지 못했어요','<p>잠시 후 다시 시도해 주세요.</p>')}}
  else{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}
-const stamp=()=>{const t=new Date();return TODAY+'_'+pad(t.getHours())+pad(t.getMinutes())};
+const stamp=()=>TODAY;
 function backup(){saveFile('매입°결제관리_백업_'+stamp()+'.json',JSON.stringify({transactions:S.transactions,carry:S.carry,unit:S.unit},null,2),'application/json')}
 function exportCsv(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
  const rows=S.transactions.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).map(x=>[x.date,x.category,x.amount,q(x.memo||'')].join(','));
